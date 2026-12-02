@@ -4,15 +4,17 @@ import { ExternalLink, Gift, Heart, LockKeyhole, Sparkles, Snowflake, Trash2, X 
 import './styles.css'
 import { supabase } from './lib/supabase'
 
+const assetUrl = (name) => `${import.meta.env.BASE_URL}assets/${name}`
+
 const surprises = [
   { day: 1, type: 'Canción', title: 'Perfecta — Miranda!', text: 'Para empezar este calendario con una canción que me hace pensar en ti. Dale play y escucha nuestra primera sorpresa.', accent: 'pink', youtubeUrl: 'https://www.youtube.com/watch?v=x432t2voAXw' },
   { day: 2, type: 'Poema', title: 'Para Perlita', text: 'Perlita, pequeña luz de mi camino,\ncontigo todo se vuelve más bonito.\nSi diciembre tiene magia y alegría,\nes porque tú iluminas cada día.', accent: 'gold' },
-  { day: 3, type: 'Foto', title: 'El momento en que empecé a quererte', text: 'No sé exactamente en qué momento dejaste de ser alguien especial para convertirte en alguien imprescindible. Tal vez fue en una conversación, en una mirada o en alguna de esas pequeñas cosas que haces sin darte cuenta. Solo sé que, poco a poco, empecé a buscarte en mis días y a imaginarte en mis planes. Y cuando quise darme cuenta, ya estabas viviendo en una parte de mí.', accent: 'blue', imageUrl: '/assets/dia-3-cocinando.jpg' },
+  { day: 3, type: 'Foto', title: 'El momento en que empecé a quererte', text: 'No sé exactamente en qué momento dejaste de ser alguien especial para convertirte en alguien imprescindible. Tal vez fue en una conversación, en una mirada o en alguna de esas pequeñas cosas que haces sin darte cuenta. Solo sé que, poco a poco, empecé a buscarte en mis días y a imaginarte en mis planes. Y cuando quise darme cuenta, ya estabas viviendo en una parte de mí.', accent: 'blue', imageUrl: assetUrl('dia-3-cocinando.jpg') },
   { day: 4, type: 'Foto', title: 'Un recuerdo para guardar', text: 'Guardemos este día para los dos.', accent: 'purple' },
   { day: 5, type: 'Foto', title: 'Nuestro rincón favorito', text: 'Guardemos aquí un instante que siempre queramos volver a mirar.', accent: 'pink' },
   { day: 6, type: 'Foto', title: 'Un detalle para siempre', text: 'Esta imagen será otra forma de decirte cuánto te quiero.', accent: 'gold' },
   { day: 7, type: 'Nota', title: 'Mi lugar favorito', text: 'He conocido lugares hermosos, pero ninguno se parece a la paz que siento cuando estoy contigo. En tu abrazo se apaga el ruido, en tu mirada encuentro descanso y en tu risa recuerdo que la vida también puede ser sencilla. No sé dónde nos llevará el tiempo, Perlita, pero sé algo: mientras pueda volver a ti, siempre voy a tener un hogar.', accent: 'blue' },
-  { day: 8, type: 'Foto', title: 'Uno de mis días favoritos', text: 'Hay días que no necesitan ser perfectos para volverse inolvidables. Este es uno de mis favoritos porque en él estás tú, estamos nosotros y existe ese instante que quisiera guardar para siempre.', accent: 'purple', imageUrl: '/assets/dia-8-favorito.jpg' },
+  { day: 8, type: 'Foto', title: 'Uno de mis días favoritos', text: 'Hay días que no necesitan ser perfectos para volverse inolvidables. Este es uno de mis favoritos porque en él estás tú, estamos nosotros y existe ese instante que quisiera guardar para siempre.', accent: 'purple', imageUrl: assetUrl('dia-8-favorito.jpg') },
   { day: 9, type: 'Canción', title: 'El Loco — Javier Solís', text: 'Una canción intensa para este calendario, porque hay amores que se sienten tan grandes que solo la música puede explicarlos.', accent: 'pink', youtubeUrl: 'https://www.youtube.com/watch?v=G3HX4A8VnI0' },
   { day: 10, type: 'Pista', title: 'Una historia para ti', text: 'Hay regalos que no se terminan cuando se abren: se quedan contigo, te acompañan en silencio y te llevan a lugares nuevos. Hoy empieza una pequeña aventura que elegí pensando en ti.', accent: 'gold' },
   { day: 11, type: 'Foto', title: 'Lo que quiero recordar', text: 'Guarde­mos aquí una sonrisa que nos pertenezca.', accent: 'blue' },
@@ -30,7 +32,7 @@ const surprises = [
       18: { day, type: 'Foto', title: 'Un instante contigo', text: 'Guardemos este momento para volver a sentirlo juntos.', accent: 'pink' },
       19: { day, type: 'Foto', title: 'Pequeñas memorias', text: 'Cada foto contigo se convierte en un tesoro.', accent: 'gold' },
       20: { day, type: 'Foto', title: 'Para volver a nosotros', text: 'Guardemos aquí un día al que siempre queramos regresar.', accent: 'purple' },
-      23: { day, type: 'Foto', title: 'La luz de nuestra Navidad', text: 'Entre todas las luces de diciembre, hay una que siempre brilla más para mí: la que aparece cuando estoy contigo. Esta Navidad no quiero recordar solo el árbol, las canciones o las calles iluminadas; quiero recordar que, en medio de todo ese resplandor, estábamos nosotros eligiéndonos una vez más.', accent: 'blue', imageUrl: '/assets/dia-23-navidad.jpg' },
+      23: { day, type: 'Foto', title: 'La luz de nuestra Navidad', text: 'Entre todas las luces de diciembre, hay una que siempre brilla más para mí: la que aparece cuando estoy contigo. Esta Navidad no quiero recordar solo el árbol, las canciones o las calles iluminadas; quiero recordar que, en medio de todo ese resplandor, estábamos nosotros eligiéndonos una vez más.', accent: 'blue', imageUrl: assetUrl('dia-23-navidad.jpg') },
       24: { day, type: 'Foto', title: 'Nuestra Navidad juntos', text: 'Guardemos esta Navidad: es nuestra y quiero recordarla contigo para siempre.', accent: 'pink' },
     }
     return notes[day] ?? { day, type: 'Sorpresa', title: 'Todavía por descubrir', text: 'Esta sorpresa está esperando su momento. Pronto tendrá una historia solo nuestra.', accent: ['pink', 'gold', 'blue', 'purple'][index % 4] }
@@ -99,6 +101,13 @@ function App() {
   const remaining = useMemo(() => Math.max(0, 25 - new Date().getDate()), [])
   const imageDays = [4, 5, 6, 11, 12, 13, 18, 19, 20, 24]
 
+  async function getStoredImageUrl(path) {
+    const { data, error } = await supabase.storage.from('calendario-perlita').createSignedUrl(path, 60 * 60 * 24 * 30)
+    if (!error && data?.signedUrl) return data.signedUrl
+    const { data: publicData } = supabase.storage.from('calendario-perlita').getPublicUrl(path)
+    return publicData.publicUrl
+  }
+
   useEffect(() => {
     if (!role) return
     window.history.scrollRestoration = 'manual'
@@ -116,11 +125,10 @@ function App() {
       }
       const nextImages = {}
       const nextPaths = {}
-      data.forEach(({ day, file_path }) => {
-        const { data: publicData } = supabase.storage.from('calendario-perlita').getPublicUrl(file_path)
-        nextImages[day] = publicData.publicUrl
+      await Promise.all(data.map(async ({ day, file_path }) => {
+        nextImages[day] = await getStoredImageUrl(file_path)
         nextPaths[day] = file_path
-      })
+      }))
       if (active) {
         setUploadedImages(nextImages)
         setUploadedPaths(nextPaths)
@@ -165,8 +173,8 @@ function App() {
       window.alert(`No se pudo guardar la referencia: ${rowError.message}`)
       return
     }
-    const { data: publicData } = supabase.storage.from('calendario-perlita').getPublicUrl(filePath)
-    setUploadedImages((current) => ({ ...current, [day]: publicData.publicUrl }))
+    const imageUrl = await getStoredImageUrl(filePath)
+    setUploadedImages((current) => ({ ...current, [day]: imageUrl }))
     setUploadedPaths((current) => ({ ...current, [day]: filePath }))
   }
 
@@ -266,7 +274,7 @@ function App() {
         <h1>24 días para<br /><em>quererte un poquito más.</em></h1>
         <p className="intro">Una pequeña cuenta atrás llena de recuerdos, planes y detalles para la persona que hace especial cada día.</p>
         <div className="hero-meta"><span><Sparkles size={16} /> Hecho para ti</span><span className="meta-dot" /><span>{preview ? 'Modo preview' : remaining > 0 ? `${remaining} días para Navidad` : 'Feliz Navidad'}</span></div>
-        <img className="tree-illustration" src="/assets/duendes-adornando-arbol.png" alt="Dos duendes adornando un árbol de Navidad" />
+      <img className="tree-illustration" src={assetUrl('duendes-adornando-arbol.png')} alt="Dos duendes adornando un árbol de Navidad" />
       </section>
 
       <section className="calendar-section" aria-label="Calendario de Adviento">
@@ -275,9 +283,9 @@ function App() {
           {surprises.map((item) => {
             const isOpen = item.day <= unlocked
             return <button key={item.day} className={`door door-${item.accent} ${isOpen ? 'is-open' : 'is-locked'}`} onClick={() => isOpen && openDoor(item)} disabled={!isOpen}>
-              {[1, 2, 6, 12, 18, 24].includes(item.day) && <img className="door-couple" src="/assets/duendes-perlita-navidad.png" alt="" aria-hidden="true" />}
-              {[8, 16, 23].includes(item.day) && <img className="door-couple door-tree" src="/assets/duendes-adornando-arbol.png" alt="" aria-hidden="true" />}
-              {[5, 10, 15, 20].includes(item.day) && <img className="door-couple door-gifts" src="/assets/duendes-abriendo-regalos.png" alt="" aria-hidden="true" />}
+              {[1, 2, 6, 12, 18, 24].includes(item.day) && <img className="door-couple" src={assetUrl('duendes-perlita-navidad.png')} alt="" aria-hidden="true" />}
+              {[8, 16, 23].includes(item.day) && <img className="door-couple door-tree" src={assetUrl('duendes-adornando-arbol.png')} alt="" aria-hidden="true" />}
+              {[5, 10, 15, 20].includes(item.day) && <img className="door-couple door-gifts" src={assetUrl('duendes-abriendo-regalos.png')} alt="" aria-hidden="true" />}
               {uploadedImages[item.day] && <img className="saved-thumb" src={uploadedImages[item.day]} alt="Imagen guardada" />}
               <span className="door-top"><span>DICIEMBRE</span>{isOpen ? <Gift size={16} /> : <LockKeyhole size={15} />}</span>
               <strong>{String(item.day).padStart(2, '0')}</strong>
