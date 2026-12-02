@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ExternalLink, Gift, Heart, LockKeyhole, Sparkles, Snowflake, Trash2, X } from 'lucide-react'
 import './styles.css'
+import { supabase } from './lib/supabase'
 
 const surprises = [
   { day: 1, type: 'Canción', title: 'Perfecta — Miranda!', text: 'Para empezar este calendario con una canción que me hace pensar en ti. Dale play y escucha nuestra primera sorpresa.', accent: 'pink', youtubeUrl: 'https://www.youtube.com/watch?v=x432t2voAXw' },
@@ -90,13 +91,9 @@ function App() {
   const [musicOn, setMusicOn] = useState(false)
   const [celebration, setCelebration] = useState(false)
   const [secretMessage, setSecretMessage] = useState('')
-  const [uploadedImages, setUploadedImages] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('adviento-images') || '{}')
-    } catch {
-      return {}
-    }
-  })
+  const [uploadedImages, setUploadedImages] = useState({})
+  const [uploadedPaths, setUploadedPaths] = useState({})
+  const [imagesLoading, setImagesLoading] = useState(true)
   const today = getToday()
   const unlocked = preview ? 24 : today
   const remaining = useMemo(() => Math.max(0, 25 - new Date().getDate()), [])
@@ -106,6 +103,32 @@ function App() {
     if (!role) return
     window.history.scrollRestoration = 'manual'
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
+  }, [role])
+
+  useEffect(() => {
+    let active = true
+    async function loadImages() {
+      const { data, error } = await supabase.from('calendar_images').select('day, file_path')
+      if (error) {
+        console.error('No se pudieron cargar las imágenes:', error)
+        if (active) setImagesLoading(false)
+        return
+      }
+      const nextImages = {}
+      const nextPaths = {}
+      data.forEach(({ day, file_path }) => {
+        const { data: publicData } = supabase.storage.from('calendario-perlita').getPublicUrl(file_path)
+        nextImages[day] = publicData.publicUrl
+        nextPaths[day] = file_path
+      })
+      if (active) {
+        setUploadedImages(nextImages)
+        setUploadedPaths(nextPaths)
+        setImagesLoading(false)
+      }
+    }
+    if (role) loadImages()
+    return () => { active = false }
   }, [role])
 
   function handleLogin(nextRole) {
@@ -121,23 +144,50 @@ function App() {
     setSelected(null)
   }
 
-  function handleImageUpload(event, day) {
+  async function handleImageUpload(event, day) {
     const file = event.target.files?.[0]
     if (!file || !file.type.startsWith('image/')) return
-    const reader = new FileReader()
-    reader.onload = () => {
-      const nextImages = { ...uploadedImages, [day]: reader.result }
-      setUploadedImages(nextImages)
-      localStorage.setItem('adviento-images', JSON.stringify(nextImages))
+    const previousPath = uploadedPaths[day]
+    if (previousPath) {
+      await supabase.storage.from('calendario-perlita').remove([previousPath])
     }
-    reader.readAsDataURL(file)
+    const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-')
+    const uniqueId = window.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    const filePath = `dia-${day}/${uniqueId}-${cleanName}`
+    const { error: uploadError } = await supabase.storage.from('calendario-perlita').upload(filePath, file, { upsert: false, contentType: file.type })
+    if (uploadError) {
+      window.alert(`No se pudo subir la imagen: ${uploadError.message}`)
+      return
+    }
+    const { error: rowError } = await supabase.from('calendar_images').upsert({ day, file_path: filePath }, { onConflict: 'day' })
+    if (rowError) {
+      await supabase.storage.from('calendario-perlita').remove([filePath])
+      window.alert(`No se pudo guardar la referencia: ${rowError.message}`)
+      return
+    }
+    const { data: publicData } = supabase.storage.from('calendario-perlita').getPublicUrl(filePath)
+    setUploadedImages((current) => ({ ...current, [day]: publicData.publicUrl }))
+    setUploadedPaths((current) => ({ ...current, [day]: filePath }))
   }
 
-  function removeImage(day) {
-    const nextImages = { ...uploadedImages }
-    delete nextImages[day]
-    setUploadedImages(nextImages)
-    localStorage.setItem('adviento-images', JSON.stringify(nextImages))
+  async function removeImage(day) {
+    const path = uploadedPaths[day]
+    if (path) await supabase.storage.from('calendario-perlita').remove([path])
+    const { error } = await supabase.from('calendar_images').delete().eq('day', day)
+    if (error) {
+      window.alert(`No se pudo quitar la imagen: ${error.message}`)
+      return
+    }
+    setUploadedImages((current) => {
+      const next = { ...current }
+      delete next[day]
+      return next
+    })
+    setUploadedPaths((current) => {
+      const next = { ...current }
+      delete next[day]
+      return next
+    })
   }
 
   function playBell() {
@@ -250,7 +300,7 @@ function App() {
           {selected.imageUrl && <img className="uploaded-preview" src={selected.imageUrl} alt="Recuerdo del día 3" />}
           {selected.youtubeUrl && <a className="youtube-button" href={selected.youtubeUrl} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Escuchar en YouTube</a>}
           {imageDays.includes(selected.day) && <div className="upload-panel">
-            <p className="upload-caption">Guarda una foto especial en este día</p>
+            <p className="upload-caption">{imagesLoading ? 'Cargando tus recuerdos...' : 'Guarda una foto especial en este día'}</p>
             {uploadedImages[selected.day] && <img className="uploaded-preview" src={uploadedImages[selected.day]} alt={`Foto guardada del día ${selected.day}`} />}
             <div className="upload-actions">
               <label className="upload-button" htmlFor={`image-upload-${selected.day}`}><Gift size={16} /> {uploadedImages[selected.day] ? 'Cambiar imagen' : 'Elegir imagen'}</label>
