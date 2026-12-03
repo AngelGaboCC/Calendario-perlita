@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react'
+import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ExternalLink, Gift, Heart, LockKeyhole, Sparkles, Snowflake, Trash2, X } from 'lucide-react'
 import './styles.css'
@@ -91,6 +91,7 @@ function App() {
   const [selected, setSelected] = useState(null)
   const [preview, setPreview] = useState(() => sessionStorage.getItem('adviento-role') === 'admin')
   const [musicOn, setMusicOn] = useState(false)
+  const musicRef = useRef(null)
   const [celebration, setCelebration] = useState(false)
   const [secretMessage, setSecretMessage] = useState('')
   const [uploadedImages, setUploadedImages] = useState({})
@@ -150,6 +151,24 @@ function App() {
     setRole('')
     setPreview(false)
     setSelected(null)
+    musicRef.current?.pause()
+    if (musicRef.current) musicRef.current.currentTime = 0
+    setMusicOn(false)
+  }
+
+  function toggleMusic() {
+    const audio = musicRef.current
+    if (!audio) return
+    if (musicOn) {
+      audio.pause()
+      setMusicOn(false)
+      return
+    }
+    audio.currentTime = 50
+    audio.volume = 0.7
+    audio.play().then(() => setMusicOn(true)).catch(() => {
+      window.alert('El navegador bloqueó la música. Pulsa de nuevo el botón para activarla.')
+    })
   }
 
   async function handleImageUpload(event, day) {
@@ -258,16 +277,16 @@ function App() {
       <header className="topbar">
         <div className="brand"><span className="brand-mark"><Heart size={15} fill="currentColor" /></span><span>Diciembre contigo</span><span className="crown" aria-hidden="true">♕</span></div>
         <div className="topbar-actions">
-          <button className={`music-toggle ${musicOn ? 'is-playing' : ''}`} onClick={() => setMusicOn((value) => !value)} aria-pressed={musicOn}>
-            {musicOn ? '♫ Música activa' : '♫ Activar música'}
-          </button>
+           <button className={`music-toggle ${musicOn ? 'is-playing' : ''}`} onClick={toggleMusic} aria-pressed={musicOn}>
+             {musicOn ? '♫ Música activa' : '♫ Activar música'}
+           </button>
           {role === 'admin' && <button className="preview-toggle" onClick={() => setPreview((value) => !value)} aria-pressed={preview}>
             {preview ? 'Salir de vista previa' : 'Vista previa'}
           </button>}
           <button className="logout-button" onClick={logout}>Cerrar sesión</button>
         </div>
       </header>
-      {musicOn && <iframe className="music-frame" src="https://www.youtube-nocookie.com/embed/RmUWWVZw28E?autoplay=1&start=50&loop=1&playlist=RmUWWVZw28E&controls=0&modestbranding=1" title="Música navideña" allow="autoplay; encrypted-media" />}
+      <audio ref={musicRef} className="music-audio" src={`${import.meta.env.BASE_URL}audio/mariah-carey.mp3`} loop preload="metadata" aria-label="Música navideña" />
 
       <section className="hero">
         <div className="eyebrow"><Snowflake size={15} /> Nuestro diciembre <Snowflake size={15} /></div>
