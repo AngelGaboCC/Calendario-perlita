@@ -89,6 +89,7 @@ function LoginScreen({ onLogin }) {
 function App() {
   const [role, setRole] = useState(() => sessionStorage.getItem('adviento-role') || '')
   const [selected, setSelected] = useState(null)
+  const [christmasLetterOpen, setChristmasLetterOpen] = useState(false)
   const [preview, setPreview] = useState(() => sessionStorage.getItem('adviento-role') === 'admin')
   const [musicOn, setMusicOn] = useState(false)
   const musicRef = useRef(null)
@@ -239,9 +240,15 @@ function App() {
 
   function openDoor(item) {
     setSelected(item)
+    setChristmasLetterOpen(false)
     setCelebration(true)
     playBell()
     window.setTimeout(() => setCelebration(false), 1200)
+  }
+
+  function closeSurprise() {
+    setSelected(null)
+    setChristmasLetterOpen(false)
   }
 
   if (!role) return <LoginScreen onLogin={handleLogin} />
@@ -317,9 +324,9 @@ function App() {
 
       <footer><span className="fireplace" aria-hidden="true">🔥</span><span>Con amor, para ti</span><Heart size={14} fill="currentColor" /><span>2026</span><span className="fireplace" aria-hidden="true">🔥</span></footer>
 
-      {selected && <div className="modal-backdrop" role="presentation" onClick={() => setSelected(null)}>
+      {selected && <div className="modal-backdrop" role="presentation" onClick={closeSurprise}>
         <article className={`surprise-modal modal-${selected.accent}`} role="dialog" aria-modal="true" aria-labelledby="surprise-title" onClick={(event) => event.stopPropagation()}>
-          <button className="close-button" onClick={() => setSelected(null)} aria-label="Cerrar"><X size={19} /></button>
+          <button className="close-button" onClick={closeSurprise} aria-label="Cerrar"><X size={19} /></button>
           <div className="modal-day">Día {String(selected.day).padStart(2, '0')} <span>·</span> {selected.type}</div>
           <div className="modal-icon"><Gift size={26} /></div>
           <h2 id="surprise-title">{selected.title}</h2>
@@ -334,6 +341,19 @@ function App() {
               <input id={`image-upload-${selected.day}`} className="file-input" type="file" accept="image/*" onChange={(event) => handleImageUpload(event, selected.day)} />
               {uploadedImages[selected.day] && <button className="remove-image-button" type="button" onClick={() => removeImage(selected.day)}><Trash2 size={15} /> Quitar imagen</button>}
             </div>
+          </div>}
+          {selected.day === 24 && <div className="letter-panel">
+            <button className="letter-button" type="button" onClick={() => setChristmasLetterOpen((value) => !value)}>
+              <Heart size={16} fill="currentColor" /> {christmasLetterOpen ? 'Cerrar carta navideña' : 'Abrir carta navideña'}
+            </button>
+            {christmasLetterOpen && <div className="christmas-letter">
+              <p className="letter-kicker">Para mi amor, esta Navidad</p>
+              <h3>Mi amor:</h3>
+              <p>Esta Navidad tiene un brillo distinto porque puedo celebrarla contigo. Entre las luces, los regalos y todos los detalles de diciembre, mi parte favorita sigues siendo tú: tu forma de mirarme, tu risa y la tranquilidad de saber que estamos compartiendo nuestra propia historia.</p>
+              <p>Gracias por cada recuerdo que hemos construido y por todos los que todavía nos esperan. Si pudiera pedir un solo deseo para esta noche, pediría seguir encontrándote en cada etapa, cuidar lo nuestro con paciencia y llenar muchos diciembres más de abrazos, conversaciones y momentos que solo sean nuestros.</p>
+              <p>Te quiero con todo lo que soy. Feliz Navidad, mi amor. Gracias por hacer que este año tenga un lugar tan bonito en mi corazón.</p>
+              <p className="letter-signature">Siempre tuyo,<br />con todo mi amor ♥</p>
+            </div>}
           </div>}
           <div className="modal-signoff">Con todo mi amor <Heart size={15} fill="currentColor" /></div>
         </article>
