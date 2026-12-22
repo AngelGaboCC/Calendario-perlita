@@ -1,7 +1,8 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ExternalLink, Gift, Heart, LockKeyhole, Sparkles, Snowflake, Trash2, X } from 'lucide-react'
+import { Download, ExternalLink, Gift, Heart, LockKeyhole, Play, Sparkles, Snowflake, Trash2, X } from 'lucide-react'
 import './styles.css'
+import './christmas-video.css'
 import { supabase } from './lib/supabase'
 
 const assetUrl = (name) => `${import.meta.env.BASE_URL}assets/${name}`
@@ -84,6 +85,75 @@ function LoginScreen({ onLogin }) {
       </section>
     </main>
   )
+}
+
+function ChristmasVideo({ musicRef, setMusicOn }) {
+  const dialog = useRef(null)
+  const resumeMusic = useRef(false)
+  const [links, setLinks] = useState(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!attempt) return
+    let active = true
+    const bucket = supabase.storage.from('calendario-perlita')
+    const file = 'Navidad-Perlita-2026.mp4'
+    const path = 'videos/' + file
+    Promise.all([
+      bucket.createSignedUrl(path, 3600),
+      bucket.createSignedUrl(path, 3600, { download: file }),
+    ]).then(([stream, download]) => {
+      if (!active) return
+      if (stream.error || download.error) return setFailed(true)
+      setLinks({ stream: stream.data.signedUrl, download: download.data.signedUrl })
+    }).catch(() => { if (active) setFailed(true) })
+    return () => { active = false }
+  }, [attempt])
+
+  function open() {
+    if (!dialog.current.open) dialog.current.showModal()
+    setLinks(null)
+    setFailed(false)
+    setAttempt(value => value + 1)
+  }
+
+  function pauseMusic() {
+    const music = musicRef.current
+    if (music && !music.paused) {
+      resumeMusic.current = true
+      music.pause()
+    }
+  }
+
+  function close() {
+    setAttempt(0)
+    setLinks(null)
+    if (resumeMusic.current) {
+      resumeMusic.current = false
+      musicRef.current?.play().catch(() => setMusicOn(false))
+    }
+  }
+
+  return <>
+    <button className="letter-button" type="button" onClick={open} aria-haspopup="dialog">
+      <Play size={16} fill="currentColor" /> Ver nuestro video
+    </button>
+    <dialog className="christmas-video" ref={dialog} onClose={close} aria-labelledby="video-title">
+      <button className="close-button" type="button" aria-label="Cerrar video" onClick={() => dialog.current.close()}><X size={19} /></button>
+      <h3 id="video-title">Nuestra Navidad</h3>
+      {failed ? <div role="alert">
+        <p>No se pudo reproducir el video.</p>
+        <button type="button" className="letter-button" onClick={open}>Reintentar</button>
+      </div> : links ? (
+        <video src={links.stream} controls playsInline preload="metadata" onPlay={pauseMusic}
+          onError={() => setFailed(true)} aria-label="Nuestra Navidad 2026" />
+      ) : <p role="status">Cargando video…</p>}
+      {links && <a className="upload-button" href={links.download} download="Navidad-Perlita-2026.mp4">
+        <Download size={16} /> Descargar video
+      </a>}
+    </dialog>
+  </>
 }
 
 function App() {
@@ -342,6 +412,7 @@ function App() {
               {uploadedImages[selected.day] && <button className="remove-image-button" type="button" onClick={() => removeImage(selected.day)}><Trash2 size={15} /> Quitar imagen</button>}
             </div>
           </div>}
+          {selected.day === 24 && <ChristmasVideo musicRef={musicRef} setMusicOn={setMusicOn} />}
           {selected.day === 24 && <div className="letter-panel">
             <button className="letter-button" type="button" onClick={() => setChristmasLetterOpen((value) => !value)}>
               <Heart size={16} fill="currentColor" /> {christmasLetterOpen ? 'Cerrar carta navideña' : 'Abrir carta navideña'}
